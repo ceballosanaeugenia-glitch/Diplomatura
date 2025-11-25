@@ -1,0 +1,594 @@
+import React, { useState, useEffect } from 'react';
+import { BookOpen, Shield, Eye, Lock, PenTool, AlertTriangle, CheckCircle, Copy, Info, GraduationCap, School, Globe } from 'lucide-react';
+
+// --- Estilos Globales e Fuentes ---
+const GlobalStyles = () => (
+    <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&family=Inter:wght@300;400;500;600&display=swap');
+        
+        .font-sans { font-family: 'Inter', sans-serif; }
+        .literary-font { font-family: 'Merriweather', serif; }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    `}</style>
+);
+
+// --- Diccionario de Textos (Bilingüe) ---
+const content = {
+    en: {
+        header: {
+            dept: "English Literature Chairs I, II & III",
+            title: "AI-Assisted Literary Research Guide",
+            subtitle: "\"AI is the scaffold, you are the architect. Your critical voice is irreplaceable.\""
+        },
+        tabs: {
+            principles: "Ethical Principles",
+            toolkit: "Research Toolkit",
+            generator: "CRediT Generator"
+        },
+        principles: {
+            integrity: {
+                title: "Academic Integrity",
+                core: "AI does not replace intellectual effort nor reading the primary work.",
+                roles: [
+                    "Use AI to overcome writer's block (blank page panic).",
+                    "Final analysis and quote selection must be yours."
+                ],
+                warning: "Risk: Hallucinations",
+                risk: "AI tends to invent quotes or misattribute verses (e.g., inventing a line in a Shakespeare sonnet). Never include a quote provided by AI without verifying it in the physical book."
+            },
+            oversight: {
+                title: "Human Oversight",
+                core: "AI lacks critical judgment and lived experience.",
+                roles: [
+                    "Check for hegemonic biases (Does it ignore postcolonial criticism?).",
+                    "If using it for grammar, ensure it doesn't 'flatten' your literary voice."
+                ],
+                warning: "Risk: Superficial Analysis",
+                risk: "AI often generates cliché analyses that sound good but miss subtext or irony. You are responsible for critical depth."
+            },
+            transparency: {
+                title: "Transparency",
+                core: "Intellectual honesty requires declaring the tools used.",
+                roles: [
+                    "Explicitly declare which tool you used, when, and for what purpose.",
+                    "Attach key prompts as an appendix if relevant to the process."
+                ],
+                warning: "Chair Rule",
+                risk: "Undeclared use of Generative AI will be considered a breach of academic integrity similar to plagiarism."
+            },
+            privacy: {
+                title: "Privacy & Data",
+                core: "Respect for intellectual property and your own data.",
+                roles: [
+                    "Do not upload unpublished work (yours or peers).",
+                    "Be careful with copyright when asking for analysis of contemporary works."
+                ],
+                warning: "Security",
+                risk: "Prioritize institutional accounts or settings that do not train the model on your data."
+            }
+        },
+        toolkit: {
+            title: "Literary Research Flow",
+            subtitle: "Step-by-step guide to integrating AI without losing your critical voice.",
+            noteTitle: "Note on 'Data' in Literature",
+            noteText: "In our field, the 'data' is the literary text itself. If AI reads the text for you, no research is taking place. AI processes information; only you process literary meaning.",
+            phases: [
+                {
+                    title: "1. Exploration & Design",
+                    desc: "Before writing, use AI to open paths, not to close them.",
+                    dos: ["Brainstorming thematic connections (e.g., 'Dickens vs. Hardy')", "Bibliography suggestions (Verify existence!)", "Quick historical context"],
+                    donts: ["Asking it to decide your thesis for you", "Accepting summaries as reading the work"]
+                },
+                {
+                    title: "2. Development & Reading",
+                    desc: "Close Reading is yours. AI helps with the periphery.",
+                    dos: ["Creating glossaries for archaic terms", "Bibliographic triage (summarizing papers to see if they fit)", "Comparing translations"],
+                    donts: ["Substituting deep reading with AI explanations", "Blindly analyzing tone/irony with AI"]
+                },
+                {
+                    title: "3. Writing & Editing",
+                    desc: "Your critical voice must prevail. AI is your editor, not your writer.",
+                    dos: ["Grammar revision (English L2 support)", "Citation formatting (APA/MLA)", "Improving paragraph cohesion"],
+                    donts: ["Copy/pasting generated text", "Inventing quotes (Hallucinations)"]
+                }
+            ]
+        },
+        generator: {
+            title: "Declaration Generator (CRediT Taxonomy)",
+            desc: "Use this tool to generate the transparency statement you must include at the end of your essays.",
+            whatIsCreditTitle: "What is CRediT?",
+            whatIsCreditText: "CRediT (Contributor Roles Taxonomy) is an academic standard used to list exactly what each contributor did in a research project. We adapt it here so you can declare exactly how AI assisted you (e.g., as an editor or a visualizer) without hiding your own authorship.",
+            toolLabel: "Tool used:",
+            helpLabel: "How did it help?",
+            roles: {
+                conceptualization: "Conceptualization (Brainstorming)",
+                writingEditing: "Writing (Grammar check / L2 Support)",
+                methodology: "Methodology (Historical context search)",
+                visualization: "Visualization (Schemes/Tables)",
+                formalAnalysis: "Formal Analysis (Pattern detection)"
+            },
+            preview: "Preview",
+            copy: "Copy Text",
+            copied: "Copied!",
+            outputTemplate: (tool, activeRoles) => `AI Use Declaration: In the preparation of this work, ${tool} was used as an assistance tool for the following tasks: ${activeRoles.join(", ")}. The final critical analysis, selection of quotes, and argumentation are the sole responsibility of the author.`
+        },
+        checklist: {
+            title: "Pre-submission Checklist",
+            items: [
+                "Have I verified every quote in the original physical/digital text?",
+                "Have I read the secondary bibliography suggested by AI to confirm it exists?",
+                "Is it my critical voice guiding the argument, or the tool's?",
+                "Have I included the use declaration at the end of the paper?"
+            ]
+        },
+        footer: "© 2025 English Literature Chairs | Based on UNMDP and UGR ethical guidelines"
+    },
+    es: {
+        header: {
+            dept: "Cátedras de Literatura Inglesa I, II y III",
+            title: "Guía de Investigación Literaria Asistida por IA",
+            subtitle: "\"La IA es el andamio, tú eres el arquitecto. Tu voz crítica es insustituible.\""
+        },
+        tabs: {
+            principles: "Principios Éticos",
+            toolkit: "Caja de Herramientas",
+            generator: "Generador CRediT"
+        },
+        principles: {
+            integrity: {
+                title: "Integridad Académica",
+                core: "La IA no sustituye el esfuerzo intelectual ni la lectura de la obra.",
+                roles: [
+                    "Usa la IA para superar el pánico a la hoja en blanco.",
+                    "El análisis final y la selección de citas son tuyos."
+                ],
+                warning: "Riesgo: Hallucinations",
+                risk: "La IA tiende a inventar citas o atribuir versos incorrectos (ej. inventar una línea en un soneto de Shakespeare). Nunca incluyas una cita textual proporcionada por una IA sin verificarla en el libro."
+            },
+            oversight: {
+                title: "Supervisión Humana",
+                core: "La IA no tiene juicio crítico ni experiencia vivida.",
+                roles: [
+                    "Verifica sesgos hegemónicos (¿Ignora la crítica poscolonial?).",
+                    "Si corriges estilo en inglés, cuida que no 'aplane' tu voz literaria."
+                ],
+                warning: "Riesgo: Análisis Superficial",
+                risk: "La IA puede generar análisis cliché que suenan bien pero no profundizan en el subtexto o la ironía. Tú eres responsable de la profundidad crítica."
+            },
+            transparency: {
+                title: "Transparencia",
+                core: "La honestidad intelectual exige declarar las herramientas usadas.",
+                roles: [
+                    "Declara explícitamente qué herramienta usaste, cuándo y para qué.",
+                    "Adjunta los prompts clave como anexo si es relevante para el proceso."
+                ],
+                warning: "Norma de Cátedra",
+                risk: "El uso no declarado de IA generativa se considerará una falta a la integridad académica similar al plagio."
+            },
+            privacy: {
+                title: "Privacidad y Datos",
+                core: "Respeto por la propiedad intelectual y los datos propios.",
+                roles: [
+                    "No subas textos inéditos propios o de compañeros.",
+                    "Cuidado con el copyright al pedir análisis de obras contemporáneas."
+                ],
+                warning: "Seguridad",
+                risk: "Prioriza el uso de cuentas institucionales o configuraciones que no entrenen al modelo con tus datos."
+            }
+        },
+        toolkit: {
+            title: "Flujo de Investigación Literaria",
+            subtitle: "Guía paso a paso para integrar la IA sin perder la voz crítica.",
+            noteTitle: "Nota sobre el 'Dato' en Literatura",
+            noteText: "En nuestras cátedras, el 'dato' es el texto literario mismo. Si la IA lee el texto por ti, no hay investigación posible. La IA procesa información, pero solo tú procesas significado literario.",
+            phases: [
+                {
+                    title: "1. Exploración & Diseño",
+                    desc: "Antes de escribir, usa la IA para abrir caminos, no para cerrarlos.",
+                    dos: ["Brainstorming de conexiones temáticas (ej. 'Dickens vs. Hardy')", "Sugerencia de bibliografía (¡Verificar existencia!)", "Contexto histórico rápido"],
+                    donts: ["Pedirle que decida tu tesis por ti", "Aceptar resúmenes como lectura de la obra"]
+                },
+                {
+                    title: "2. Desarrollo & Lectura",
+                    desc: "El 'Close Reading' es tuyo. La IA te ayuda con lo periférico.",
+                    dos: ["Crear glosarios de términos arcaicos", "Triaje bibliográfico (resumir papers para ver si sirven)", "Comparar traducciones"],
+                    donts: ["Sustituir la lectura profunda por explicaciones de IA", "Analizar el tono/ironía ciegamente con IA"]
+                },
+                {
+                    title: "3. Escritura & Edición",
+                    desc: "Tu voz crítica debe prevalecer. La IA es tu editor, no tu escritor.",
+                    dos: ["Revisión gramatical (Proofreading L2)", "Formato de citas (APA/MLA)", "Mejorar cohesión de párrafos"],
+                    donts: ["Copiar/pegar texto generado", "Inventar citas textuales (Alucinaciones)"]
+                }
+            ]
+        },
+        generator: {
+            title: "Generador de Declaración (Taxonomía CRediT)",
+            desc: "Usa esta herramienta para generar el párrafo de transparencia que debes incluir al final de tus ensayos.",
+            whatIsCreditTitle: "¿Qué es CRediT?",
+            whatIsCreditText: "CRediT (Contributor Roles Taxonomy) es un estándar académico usado para listar exactamente qué hizo cada contribuyente en una investigación. Aquí lo adaptamos para que declares exactamente cómo te asistió la IA (ej. como editor o visualizador) sin ocultar tu propia autoría.",
+            toolLabel: "Herramienta utilizada:",
+            helpLabel: "¿En qué te ayudó?",
+            roles: {
+                conceptualization: "Conceptualización (Brainstorming)",
+                writingEditing: "Escritura (Revisión gramatical / Soporte L2)",
+                methodology: "Metodología (Búsqueda contexto histórico)",
+                visualization: "Visualización (Esquemas/Tablas)",
+                formalAnalysis: "Análisis Formal (Detección de patrones)"
+            },
+            preview: "Vista Previa",
+            copy: "Copiar Texto",
+            copied: "¡Copiado!",
+            outputTemplate: (tool, activeRoles) => `Declaración de Uso de IA: En la elaboración de este trabajo se utilizó ${tool} como herramienta de asistencia para las siguientes tareas: ${activeRoles.join(", ")}. El análisis crítico final, la selección de citas textuales y la argumentación son responsabilidad exclusiva del autor/a.`
+        },
+        checklist: {
+            title: "Checklist antes de entregar",
+            items: [
+                "¿He verificado cada cita textual en la obra original física/digital?",
+                "¿He leído la bibliografía secundaria sugerida por la IA para confirmar que existe?",
+                "¿Es mi voz crítica la que guía el argumento, o la de la herramienta?",
+                "¿He incluido la declaración de uso al final del trabajo?"
+            ]
+        },
+        footer: "© 2025 Cátedras de Literatura Inglesa | Basado en las guías éticas de UNMDP y UGR"
+    }
+};
+
+// --- Componentes de la Interfaz ---
+
+const Header = ({ lang, setLang, t }) => (
+    // Increased bottom padding (pb-20) to make room for the floating buttons
+    <header className="bg-slate-900 text-white pt-10 px-6 pb-24 shadow-lg border-b-4 border-amber-500 relative">
+        <div className="max-w-4xl mx-auto flex flex-col items-center text-center">
+            
+            {/* Language Switcher */}
+            <div className="absolute top-4 right-4 md:top-6 md:right-6">
+                <button 
+                    onClick={() => setLang(lang === 'en' ? 'es' : 'en')}
+                    className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-full text-xs font-bold tracking-wide transition-colors border border-slate-700"
+                >
+                    <Globe className="w-3 h-3" />
+                    {lang === 'en' ? 'ESPAÑOL' : 'ENGLISH'}
+                </button>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 mb-4">
+                <GraduationCap className="w-10 h-10 text-amber-400" />
+                <span className="text-amber-400 font-semibold tracking-wider text-sm uppercase">{t.header.dept}</span>
+            </div>
+            <h1 className="text-3xl md:text-5xl font-bold mb-6 literary-font leading-tight">{t.header.title}</h1>
+            
+            {/* Centered Italic Subtitle */}
+            <p className="text-slate-300 text-xl italic max-w-3xl font-serif text-center leading-relaxed">
+                {t.header.subtitle}
+            </p>
+        </div>
+    </header>
+);
+
+const SectionTitle = ({ icon: Icon, title, subtitle }) => (
+    <div className="mb-8 mt-4 border-b border-slate-200 pb-4 text-center">
+        <div className="inline-flex p-3 bg-amber-100 rounded-full mb-3 shadow-sm">
+            <Icon className="w-6 h-6 text-amber-700" />
+        </div>
+        <h2 className="text-2xl font-bold text-slate-800 literary-font">{title}</h2>
+        {subtitle && <p className="text-slate-500 text-sm mt-1">{subtitle}</p>}
+    </div>
+);
+
+// --- Generador CRediT ---
+const CreditGenerator = ({ t }) => {
+    const [roles, setRoles] = useState({
+        conceptualization: false,
+        methodology: false,
+        formalAnalysis: false,
+        writingEditing: false,
+        visualization: false
+    });
+    const [toolName, setToolName] = useState("ChatGPT-4");
+    const [generatedText, setGeneratedText] = useState("");
+    const [copied, setCopied] = useState(false);
+
+    useEffect(() => {
+        const activeRoles = [];
+        if (roles.conceptualization) activeRoles.push(t.generator.roles.conceptualization);
+        if (roles.methodology) activeRoles.push(t.generator.roles.methodology);
+        if (roles.formalAnalysis) activeRoles.push(t.generator.roles.formalAnalysis);
+        if (roles.writingEditing) activeRoles.push(t.generator.roles.writingEditing);
+        if (roles.visualization) activeRoles.push(t.generator.roles.visualization);
+
+        const text = t.generator.outputTemplate(toolName, activeRoles.length > 0 ? activeRoles : ['...']);
+        setGeneratedText(text);
+    }, [roles, toolName, t]);
+
+    const copyToClipboard = () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+             navigator.clipboard.writeText(generatedText).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            });
+        } else {
+            const textArea = document.createElement("textarea");
+            textArea.value = generatedText;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    };
+
+    return (
+        <div className="bg-white p-6 rounded-xl shadow-md border border-slate-200 my-8 animate-fade-in">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-slate-100 pb-4">
+                <div>
+                    <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2 literary-font">
+                        <PenTool className="w-5 h-5 text-indigo-600" />
+                        {t.generator.title}
+                    </h3>
+                    <p className="text-slate-600 mt-1 text-sm">{t.generator.desc}</p>
+                </div>
+            </div>
+
+            {/* Explanation Box */}
+            <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6 flex gap-3">
+                <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                <div>
+                    <h4 className="font-bold text-blue-800 text-sm mb-1">{t.generator.whatIsCreditTitle}</h4>
+                    <p className="text-blue-700 text-sm leading-relaxed">
+                        {t.generator.whatIsCreditText}
+                    </p>
+                </div>
+            </div>
+            
+            <div className="grid md:grid-cols-2 gap-8">
+                <div className="space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">{t.generator.toolLabel}</label>
+                        <input 
+                            type="text" 
+                            value={toolName} 
+                            onChange={(e) => setToolName(e.target.value)}
+                            className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                        />
+                    </div>
+                    
+                    <div className="space-y-3 pt-2">
+                        <p className="text-sm font-medium text-slate-700">{t.generator.helpLabel}</p>
+                        {Object.keys(t.generator.roles).map((key) => (
+                            <label key={key} className="flex items-center gap-3 cursor-pointer hover:bg-slate-50 p-2 rounded-lg border border-transparent hover:border-slate-200 transition-all">
+                                <input 
+                                    type="checkbox" 
+                                    checked={roles[key]}
+                                    onChange={() => setRoles({...roles, [key]: !roles[key]})}
+                                    className="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500"
+                                />
+                                <span className="text-slate-700 text-sm">{t.generator.roles[key]}</span>
+                            </label>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 flex flex-col h-full">
+                    <span className="text-xs uppercase font-bold text-slate-400 mb-2">{t.generator.preview}</span>
+                    <div className="flex-grow bg-white p-4 rounded border border-slate-200 shadow-inner">
+                        <p className="text-slate-800 italic font-serif leading-relaxed text-sm">
+                            "{generatedText}"
+                        </p>
+                    </div>
+                    <button 
+                        onClick={copyToClipboard}
+                        className={`mt-4 flex items-center justify-center gap-2 w-full py-2.5 font-medium text-white rounded-lg transition-all duration-200 shadow-sm ${copied ? 'bg-emerald-600' : 'bg-indigo-600 hover:bg-indigo-700 hover:shadow-md'}`}
+                    >
+                        {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />} 
+                        {copied ? t.generator.copied : t.generator.copy}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// --- Tarjeta de Principio ---
+const PrincipleCard = ({ icon: Icon, title, core, userRole, risk, warning }) => (
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow duration-300 flex flex-col h-full animate-fade-in">
+        <div className="p-1 bg-gradient-to-r from-slate-100 to-slate-200"></div>
+        <div className="p-6 flex-grow flex flex-col">
+            <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-3">
+                    <div className="p-2 bg-indigo-50 rounded-lg">
+                        <Icon className="w-6 h-6 text-indigo-700" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-800 literary-font">{title}</h3>
+                </div>
+            </div>
+            
+            <div className="mb-5">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">Base Ética</p>
+                <p className="text-slate-700 italic border-l-4 border-indigo-200 pl-4 text-sm leading-relaxed">{core}</p>
+            </div>
+
+            <div className="space-y-4 mt-auto">
+                <div className="bg-emerald-50 p-4 rounded-lg">
+                    <p className="text-emerald-800 text-xs font-bold uppercase flex items-center gap-2 mb-2">
+                        <BookOpen className="w-4 h-4" /> Estudiante / Student
+                    </p>
+                    <ul className="list-disc list-inside text-sm text-emerald-900 space-y-1 ml-1">
+                        {userRole.map((item, i) => <li key={i}>{item}</li>)}
+                    </ul>
+                </div>
+
+                <div className="bg-amber-50 p-4 rounded-lg border border-amber-100">
+                    <p className="text-amber-800 text-xs font-bold uppercase flex items-center gap-2 mb-2">
+                        <AlertTriangle className="w-4 h-4" /> {warning}
+                    </p>
+                    <p className="text-sm text-amber-900 leading-relaxed">
+                        {risk}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+);
+
+// --- Herramientas Prácticas ---
+const Toolkit = ({ t }) => {
+    return (
+        <div className="space-y-8 animate-fade-in">
+            {t.toolkit.phases.map((phase, idx) => (
+                <div key={idx} className="relative pl-8 border-l-2 border-slate-200 hover:border-indigo-400 transition-colors py-1">
+                    <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-indigo-600 ring-4 ring-white"></div>
+                    <h4 className="text-xl font-bold text-slate-800 mb-1 literary-font">{phase.title}</h4>
+                    <p className="text-slate-600 mb-4 text-sm italic border-b border-slate-100 pb-2">{phase.desc}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-emerald-50/50 p-4 rounded-lg border border-emerald-100">
+                            <span className="text-xs font-bold text-emerald-700 uppercase block mb-3 border-b border-emerald-200/50 pb-1">✅ Do / Sí</span>
+                            <ul className="text-sm text-slate-700 space-y-2 list-disc list-inside">
+                                {phase.dos.map((d, i) => <li key={i} className="leading-snug">{d}</li>)}
+                            </ul>
+                        </div>
+                        <div className="bg-red-50/50 p-4 rounded-lg border border-red-100">
+                            <span className="text-xs font-bold text-red-700 uppercase block mb-3 border-b border-red-200/50 pb-1">⛔ Don't / No</span>
+                            <ul className="text-sm text-slate-700 space-y-2 list-disc list-inside">
+                                {phase.donts.map((d, i) => <li key={i} className="leading-snug">{d}</li>)}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+};
+
+export default function App() {
+    const [activeTab, setActiveTab] = useState('principles');
+    const [lang, setLang] = useState('en');
+    const t = content[lang];
+
+    return (
+        <div className="min-h-screen pb-12 bg-slate-50 font-sans selection:bg-indigo-100 selection:text-indigo-800">
+            <GlobalStyles />
+            <Header lang={lang} setLang={setLang} t={t} />
+            
+            <main className="max-w-5xl mx-auto px-4 sm:px-6 -mt-10 relative z-10">
+                {/* Navigation Tabs - Redesigned to "float" nicely */}
+                <div className="flex justify-center mb-12">
+                    <div className="bg-white/90 backdrop-blur-md p-1.5 rounded-full shadow-xl border border-slate-200 inline-flex overflow-hidden">
+                        {[
+                            { id: 'principles', label: t.tabs.principles },
+                            { id: 'toolkit', label: t.tabs.toolkit },
+                            { id: 'generator', label: t.tabs.generator }
+                        ].map(tab => (
+                            <button 
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id)}
+                                className={`
+                                    px-5 sm:px-8 py-3 rounded-full text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 ease-out
+                                    ${activeTab === tab.id 
+                                        ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg transform scale-100' 
+                                        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}
+                                `}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Content Area */}
+                <div className="space-y-8">
+                    
+                    {activeTab === 'principles' && (
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <PrincipleCard 
+                                icon={Shield}
+                                title={t.principles.integrity.title}
+                                core={t.principles.integrity.core}
+                                userRole={t.principles.integrity.roles}
+                                warning={t.principles.integrity.warning}
+                                risk={t.principles.integrity.risk}
+                            />
+                            <PrincipleCard 
+                                icon={Eye}
+                                title={t.principles.oversight.title}
+                                core={t.principles.oversight.core}
+                                userRole={t.principles.oversight.roles}
+                                warning={t.principles.oversight.warning}
+                                risk={t.principles.oversight.risk}
+                            />
+                            <PrincipleCard 
+                                icon={Info}
+                                title={t.principles.transparency.title}
+                                core={t.principles.transparency.core}
+                                userRole={t.principles.transparency.roles}
+                                warning={t.principles.transparency.warning}
+                                risk={t.principles.transparency.risk}
+                            />
+                            <PrincipleCard 
+                                icon={Lock}
+                                title={t.principles.privacy.title}
+                                core={t.principles.privacy.core}
+                                userRole={t.principles.privacy.roles}
+                                warning={t.principles.privacy.warning}
+                                risk={t.principles.privacy.risk}
+                            />
+                        </div>
+                    )}
+
+                    {activeTab === 'toolkit' && (
+                        <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200 animate-fade-in">
+                            <SectionTitle icon={BookOpen} title={t.toolkit.title} subtitle={t.toolkit.subtitle} />
+                            <Toolkit t={t} />
+                            
+                            <div className="mt-10 bg-indigo-50 p-5 rounded-lg border border-indigo-100 flex gap-4 items-start">
+                                <div className="bg-white p-2.5 rounded-full shadow-sm mt-1">
+                                    <School className="w-6 h-6 text-indigo-600" />
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-indigo-900 literary-font">{t.toolkit.noteTitle}</h4>
+                                    <p className="text-indigo-800 text-sm mt-1 leading-relaxed">
+                                        {t.toolkit.noteText}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'generator' && (
+                        <div className="max-w-4xl mx-auto">
+                            <CreditGenerator t={t} />
+                            
+                            <div className="mt-8 bg-white p-6 rounded-xl border border-slate-200 shadow-sm animate-fade-in">
+                                <h3 className="font-bold text-slate-800 mb-5 flex items-center gap-2 literary-font text-lg border-b border-slate-100 pb-2">
+                                    <CheckCircle className="w-5 h-5 text-emerald-600" />
+                                    {t.checklist.title}
+                                </h3>
+                                <ul className="space-y-4">
+                                    {t.checklist.items.map((item, i) => (
+                                        <li key={i} className="flex items-start gap-3 text-slate-700 text-sm group p-2 hover:bg-slate-50 rounded-lg transition-colors">
+                                            <input type="checkbox" className="w-4 h-4 mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer border-slate-300" />
+                                            <span className="group-hover:text-slate-900 transition-colors leading-snug">{item}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+                    )}
+
+                </div>
+            </main>
+            
+            <footer className="max-w-5xl mx-auto mt-16 pt-8 border-t border-slate-200 text-center text-slate-400 text-sm">
+                <p>{t.footer}</p>
+            </footer>
+        </div>
+    );
+}
